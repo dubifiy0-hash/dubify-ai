@@ -1,4 +1,0 @@
-- name: Build
-  working-directory: ./your-subfolder-name
-  run: npm run build
-  
