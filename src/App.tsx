@@ -1,343 +1,243 @@
 
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
+import "./style.css";
 
-export default function App() {
+function App() {
   const [video, setVideo] = useState<File | null>(null);
-  const [language, setLanguage] = useState("English");
-  const [voice, setVoice] = useState("Neutral Female");
+  const [videoURL, setVideoURL] = useState("");
+  const [sourceLanguage, setSourceLanguage] = useState("Chinese");
+  const [targetLanguage, setTargetLanguage] = useState("English");
+  const [voice, setVoice] = useState("Female - Neutral");
   const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [downloadUrl, setDownloadUrl] = useState("");
 
-  const languages = [
-    "English", "Bengali", "Hindi", "Arabic",
-    "Spanish", "French", "German", "Japanese",
-    "Korean", "Chinese", "Portuguese", "Russian",
-    "Italian", "Turkish", "Urdu", "Indonesian",
-    "Thai", "Vietnamese", "Tamil", "Telugu",
-    "Marathi", "Dutch", "Polish", "Swedish",
-    "Greek", "Hebrew", "Persian", "Malay",
-    "Ukrainian", "Nepali"
-  ];
-
-  const handleVideo = (file?: File) => {
-    if (!file) return;
-
-    if (!file.type.startsWith("video/")) {
-      setStatus("Please select a valid video file.");
+  useEffect(() => {
+    if (!video) {
+      setVideoURL("");
       return;
     }
 
-    setVideo(file);
-    setDownloadUrl("");
-    setStatus("Video uploaded successfully!");
+    const url = URL.createObjectURL(video);
+    setVideoURL(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [video]);
+
+  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+
+    if (file && file.type.startsWith("video/")) {
+      setVideo(file);
+      setStatus("");
+    } else if (file) {
+      setStatus("Please select a valid video file.");
+    }
   };
 
-  const startDubbing = async () => {
+  const startDubbing = () => {
     if (!video) {
       setStatus("Please upload a video first.");
       return;
     }
 
-    setLoading(true);
-    setDownloadUrl("");
-    setStatus("Connecting to AI dubbing server...");
-
-    try {
-      const formData = new FormData();
-      formData.append("video", video);
-      formData.append("language", language);
-      formData.append("voice", voice);
-
-      const response = await fetch("/api/dub", {
-        method: "POST",
-        body: formData
-      });
-
-      if (!response.ok) {
-        throw new Error("Dubbing server is not available.");
-      }
-
-      const result = await response.json();
-
-      if (!result.downloadUrl) {
-        throw new Error("No dubbed video was returned.");
-      }
-
-      setDownloadUrl(result.downloadUrl);
-      setStatus("Dubbing completed successfully!");
-    } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong."
-      );
-    } finally {
-      setLoading(false);
-    }
+    setStatus(
+      "Your video is ready! Connect the AI dubbing engine to process it."
+    );
   };
 
-  const styles = `
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #080b16;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    .app {
-      min-height: 100vh;
-      padding: 24px;
-      max-width: 1150px;
-      margin: auto;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #252b40;
-      padding-bottom: 22px;
-    }
-    .logo {
-      font-size: 26px;
-      font-weight: 800;
-      color: #a78bfa;
-    }
-    .logo span { color: white; }
-    .tag {
-      color: #a78bfa;
-      background: #211a3d;
-      padding: 9px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-    }
-    .hero {
-      text-align: center;
-      padding: 55px 10px 35px;
-    }
-    .hero h1 {
-      font-size: clamp(30px, 6vw, 48px);
-      margin: 0 0 15px;
-    }
-    .gradient {
-      background: linear-gradient(90deg,#a78bfa,#38bdf8);
-      -webkit-background-clip: text;
-      color: transparent;
-    }
-    .hero p { color: #9ca3b8; line-height: 1.7; }
-    .card {
-      background: #12182a;
-      border: 1px solid #283149;
-      border-radius: 18px;
-      padding: 25px;
-      margin-bottom: 22px;
-    }
-    .card h2 { font-size: 20px; margin-top: 0; }
-    .upload {
-      border: 2px dashed #6853a8;
-      border-radius: 14px;
-      padding: 38px 15px;
-      text-align: center;
-      background: #17152b;
-    }
-    .upload .icon { font-size: 42px; }
-    .upload p { color: #a1a8bb; }
-    input[type=file] {
-      width: 100%;
-      margin-top: 15px;
-      color: #cbd5e1;
-    }
-    label {
-      display: block;
-      color: #cbd5e1;
-      margin-bottom: 10px;
-      font-size: 14px;
-    }
-    select {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #39435d;
-      background: #202940;
-      color: white;
-      border-radius: 10px;
-      font-size: 15px;
-      margin-bottom: 20px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-    button, .download {
-      display: block;
-      width: 100%;
-      padding: 16px;
-      background: linear-gradient(90deg,#8b5cf6,#0ea5e9);
-      border: 0;
-      border-radius: 11px;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
-    }
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-    .status {
-      padding: 14px;
-      background: #202940;
-      border-radius: 10px;
-      color: #c4b5fd;
-      margin-top: 18px;
-      overflow-wrap: anywhere;
-    }
-    .features {
-      display: grid;
-      grid-template-columns: repeat(3,1fr);
-      gap: 15px;
-    }
-    .feature {
-      background: #12182a;
-      border: 1px solid #283149;
-      border-radius: 14px;
-      padding: 20px;
-    }
-    .feature h3 { font-size: 16px; }
-    .feature p { color: #9ca3b8; font-size: 13px; line-height: 1.6; }
-    footer {
-      text-align: center;
-      padding: 35px 10px;
-      color: #78839a;
-      font-size: 13px;
-    }
-    @media(max-width:650px) {
-      .app { padding: 16px; }
-      .grid { grid-template-columns: 1fr; gap: 0; }
-      .features { grid-template-columns: 1fr; }
-      .hero { padding-top: 40px; }
-      .card { padding: 18px; }
-    }
-  `;
-
   return (
-    <>
-      <style>{styles}</style>
+    <div className="app">
+      <header className="navbar">
+        <div className="logo">
+          <span className="logo-icon">✦</span>
+          DUBIFY <span>AI</span>
+        </div>
+        <div className="nav-right">
+          <span className="status-dot"></span>
+          AI Studio
+        </div>
+      </header>
 
-      <main className="app">
-        <header>
-          <div className="logo">DUBIFY<span> AI</span></div>
-          <div className="tag">✦ AI POWERED</div>
-        </header>
-
+      <main className="main-container">
         <section className="hero">
+          <div className="hero-badge">
+            ✨ AI POWERED VIDEO DUBBING
+          </div>
+
           <h1>
-            Break Language <span className="gradient">Barriers</span>
+            Break Language
+            <br />
+            <span>Barriers with AI</span>
           </h1>
+
           <p>
-            Transform your videos into any language with
-            AI-powered voice dubbing.
+            Translate videos, create natural AI voices and
+            bring every character to life with lip sync.
           </p>
         </section>
 
-        <section className="card">
-          <h2>🎬 Upload Your Video</h2>
+        <section className="studio">
+          <div className="section-heading">
+            <div>
+              <h2>🎬 Dubbing Studio</h2>
+              <p>Upload your video and customize your dubbing.</p>
+            </div>
+            <span className="free-badge">FREE START</span>
+          </div>
 
-          <div className="upload">
-            <div className="icon">☁️</div>
-            <h3>Upload your video</h3>
-            <p>Select a video to start your dubbing journey.</p>
+          <div className="upload-box">
             <input
               type="file"
               accept="video/*"
-              onChange={(e) => handleVideo(e.target.files?.[0])}
+              id="video-upload"
+              onChange={handleUpload}
+              hidden
             />
+
+            <label htmlFor="video-upload" className="upload-label">
+              <div className="upload-icon">⬆</div>
+              <h3>Upload Your Video</h3>
+              <p>Choose an MP4, MOV or other video file</p>
+              <span className="upload-button">
+                Browse Video
+              </span>
+            </label>
+
+            {video && (
+              <div className="video-details">
+                <span>🎞️</span>
+                <div>
+                  <strong>{video.name}</strong>
+                  <small>
+                    {(video.size / (1024 * 1024)).toFixed(2)} MB
+                  </small>
+                </div>
+                <button
+                  className="remove-button"
+                  onClick={() => {
+                    setVideo(null);
+                    setStatus("");
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {videoURL && (
+              <video
+                className="video-preview"
+                src={videoURL}
+                controls
+                playsInline
+              />
+            )}
           </div>
 
-          {video && (
-            <p className="status">
-              Selected: {video.name}
-            </p>
-          )}
-        </section>
-
-        <section className="card">
-          <h2>⚙️ Dubbing Settings</h2>
-
-          <div className="grid">
-            <div>
-              <label>Target Language</label>
+          <div className="settings-grid">
+            <div className="setting-card">
+              <label>🌐 Original Language</label>
               <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+                value={sourceLanguage}
+                onChange={(e) => setSourceLanguage(e.target.value)}
               >
-                {languages.map((lang) => (
-                  <option key={lang} value={lang}>{lang}</option>
-                ))}
+                <option>Chinese</option>
+                <option>English</option>
+                <option>Korean</option>
+                <option>Japanese</option>
+                <option>Hindi</option>
+                <option>Bengali</option>
+                <option>Spanish</option>
+                <option>Arabic</option>
               </select>
             </div>
 
-            <div>
-              <label>AI Voice</label>
+            <div className="setting-card">
+              <label>🌍 Target Language</label>
+              <select
+                value={targetLanguage}
+                onChange={(e) => setTargetLanguage(e.target.value)}
+              >
+                <option>English</option>
+                <option>Bengali</option>
+                <option>Hindi</option>
+                <option>Chinese</option>
+                <option>Korean</option>
+                <option>Japanese</option>
+                <option>Spanish</option>
+                <option>Arabic</option>
+              </select>
+            </div>
+
+            <div className="setting-card full-width">
+              <label>🎙️ AI Voice Style</label>
               <select
                 value={voice}
                 onChange={(e) => setVoice(e.target.value)}
               >
-                <option>Neutral Female</option>
-                <option>Professional Female</option>
-                <option>Soft Female</option>
-                <option>Neutral Male</option>
-                <option>Professional Male</option>
-                <option>Deep Male</option>
+                <option>Female - Neutral</option>
+                <option>Female - Warm</option>
+                <option>Female - Expressive</option>
+                <option>Male - Neutral</option>
+                <option>Male - Deep</option>
+                <option>Male - Warm</option>
               </select>
             </div>
           </div>
 
-          <button onClick={startDubbing} disabled={loading}>
-            {loading ? "Processing..." : "✦ Generate AI Dubbing"}
+          <div className="feature-list">
+            <h3>✨ Dubbing Features</h3>
+            <div>✓ AI Voice Translation</div>
+            <div>✓ Natural Voice Generation</div>
+            <div>✓ Automatic Lip Sync</div>
+            <div>✓ Multiple Language Support</div>
+          </div>
+
+          <button
+            className="start-button"
+            onClick={startDubbing}
+          >
+            ✨ Start AI Dubbing
+            <span>→</span>
           </button>
 
-          {status && <div className="status">{status}</div>}
-
-          {downloadUrl && (
-            <a
-              className="download"
-              href={downloadUrl}
-              download
-              style={{ marginTop: 15 }}
-            >
-              ⬇ Download Dubbed Video
-            </a>
+          {status && (
+            <div className="status-message">
+              {status}
+            </div>
           )}
         </section>
 
-        <h2 style={{ textAlign: "center", margin: "45px 0 20px" }}>
-          Powerful Features
-        </h2>
-
-        <section className="features">
-          <div className="feature">
-            <h3>🌍 30+ Languages</h3>
-            <p>Prepare your content for audiences around the world.</p>
-          </div>
-          <div className="feature">
-            <h3>🎙️ AI Voices</h3>
-            <p>Choose from multiple male and female voice styles.</p>
-          </div>
-          <div className="feature">
-            <h3>⚡ Fast Workflow</h3>
-            <p>Upload, configure and process your video in one place.</p>
+        <section className="steps-section">
+          <h2>How It Works</h2>
+          <div className="steps-grid">
+            <div className="step-card">
+              <span>01</span>
+              <h3>Upload</h3>
+              <p>Choose your video.</p>
+            </div>
+            <div className="step-card">
+              <span>02</span>
+              <h3>Translate</h3>
+              <p>Select your language.</p>
+            </div>
+            <div className="step-card">
+              <span>03</span>
+              <h3>Dub & Sync</h3>
+              <p>Create your dubbed video.</p>
+            </div>
           </div>
         </section>
 
         <footer>
-          © 2026 DUBIFY AI. All rights reserved.
-          <br />
-          Powered by Artificial Intelligence.
+          <div className="logo">
+            ✦ DUBIFY <span>AI</span>
+          </div>
+          <p>AI Video Dubbing Platform</p>
+          <small>© 2026 DUBIFY AI. All rights reserved.</small>
         </footer>
       </main>
-    </>
+    </div>
   );
-    }
+}
+
+export default App;
